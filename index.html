@@ -1,0 +1,1029 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fit Confidence</title>
+  <style>
+/* Base: shared-design-tokens.css (Landmark Group gold + Raleway — see ./shared-design-tokens.css)
+   Mood: "fit-confidence" — a warm, reassuring, customer-facing pre-purchase screen, not an
+   ops dashboard. The gold signs the brand (kicker, header rule, active states, the confidence
+   number itself when it's genuinely high) — it never stands in for the keep/return signal,
+   which stays legible via the same green/amber/red vocabulary used across the sibling apps. */
+@import url('https://fonts.googleapis.com/css2?family=Raleway:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #F6F4EF;
+  --bg-raised: #FFFFFF;
+  --bg-sunken: #EFEBE1;
+  --border: #E3DDCE;
+  --border-strong: #CFC6AE;
+  --text: #22201B;
+  --text-muted: #726C5E;
+  --text-faint: #9C9584;
+
+  --gold: #DAA900;
+  --gold-ink: #7A5C00;
+  --gold-soft: rgba(218, 169, 0, 0.12);
+
+  --good: #1F8F5D;
+  --good-soft: rgba(31, 143, 93, 0.1);
+  --warn: #C2660C;
+  --warn-soft: rgba(194, 102, 12, 0.1);
+  --bad: #C23B2E;
+  --bad-soft: rgba(194, 59, 46, 0.1);
+
+  --font-display: 'Raleway', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-body: 'Raleway', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ease: cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 32px 24px 80px;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ---------------------------------------------------------------------- */
+/* Header                                                                  */
+/* ---------------------------------------------------------------------- */
+
+header.top {
+  margin-bottom: 26px;
+}
+
+header.top .kicker {
+  font-weight: 700;
+  font-size: 10.5px;
+  color: var(--gold-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin: 0 0 8px;
+}
+
+header.top h1 {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(24px, 3.4vw, 32px);
+  letter-spacing: -0.01em;
+  margin: 0 0 6px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--gold);
+  display: inline-block;
+}
+
+header.top p {
+  color: var(--text-muted);
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  max-width: 66ch;
+  line-height: 1.6;
+}
+
+/* ---------------------------------------------------------------------- */
+/* Profile bar                                                             */
+/* ---------------------------------------------------------------------- */
+
+.profile-bar {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  margin: 24px 0 30px;
+  animation: rise 0.4s var(--ease) backwards;
+}
+
+.profile-bar .profile-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.profile-bar .profile-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--text);
+}
+
+.profile-bar .profile-hint {
+  font-size: 11.5px;
+  color: var(--text-faint);
+}
+
+.profile-fields {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.profile-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  flex: 1 1 180px;
+  min-width: 160px;
+}
+
+select {
+  font-family: var(--font-body);
+  font-size: 13.5px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 9px 10px;
+}
+
+select:focus {
+  outline: none;
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft);
+}
+
+.fit-toggle {
+  display: flex;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.fit-toggle button {
+  flex: 1;
+  border: none;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 9px 8px;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.fit-toggle button.active {
+  background: var(--gold);
+  color: #2A2100;
+}
+
+.fit-toggle button:not(.active):hover {
+  background: var(--gold-soft);
+  color: var(--text);
+}
+
+/* ---------------------------------------------------------------------- */
+/* Quiz overlay (first load)                                               */
+/* ---------------------------------------------------------------------- */
+
+.quiz-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(34, 32, 27, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+  animation: fade-in 0.25s var(--ease);
+}
+
+.quiz-panel {
+  background: var(--bg-raised);
+  border-radius: 12px;
+  padding: 28px 28px 24px;
+  max-width: 420px;
+  width: 100%;
+  animation: rise 0.35s var(--ease);
+}
+
+.quiz-panel .kicker {
+  font-weight: 700;
+  font-size: 10.5px;
+  color: var(--gold-ink);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  margin: 0 0 6px;
+}
+
+.quiz-panel h2 {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0 0 8px;
+}
+
+.quiz-panel p {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.55;
+  margin: 0 0 18px;
+}
+
+.quiz-panel .profile-fields {
+  flex-direction: column;
+  gap: 14px;
+}
+
+.quiz-panel label { flex: none; }
+
+.quiz-submit {
+  margin-top: 18px;
+  width: 100%;
+  border: none;
+  background: var(--gold);
+  color: #2A2100;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 13.5px;
+  letter-spacing: 0.02em;
+  padding: 12px;
+  border-radius: 7px;
+  cursor: pointer;
+  transition: filter 0.2s var(--ease);
+}
+
+.quiz-submit:hover {
+  filter: brightness(1.05);
+}
+
+/* ---------------------------------------------------------------------- */
+/* Product list                                                            */
+/* ---------------------------------------------------------------------- */
+
+section.products h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+  margin: 0 0 12px;
+}
+
+.product-list {
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.product-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.15s var(--ease);
+  animation: rise 0.35s var(--ease) backwards;
+}
+
+.product-row:last-child {
+  border-bottom: none;
+}
+
+.product-row:hover {
+  background: var(--gold-soft);
+}
+
+.product-row.open {
+  background: var(--bg-sunken);
+}
+
+.swatch {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  color: #fff;
+}
+
+.product-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.product-main .p-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 14.5px;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.product-main .p-meta {
+  font-size: 11.5px;
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+
+.product-main .p-meta .price {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.confidence-block {
+  flex: none;
+  text-align: right;
+  min-width: 132px;
+}
+
+.confidence-block .c-num {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.confidence-block .c-num.good { color: var(--good); }
+.confidence-block .c-num.warn { color: var(--warn); }
+.confidence-block .c-num.bad  { color: var(--bad); }
+
+.confidence-block .c-label {
+  font-size: 10px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 2px;
+}
+
+.chev {
+  flex: none;
+  color: var(--text-faint);
+  font-size: 12px;
+  transition: transform 0.25s var(--ease);
+}
+
+.product-row.open .chev {
+  transform: rotate(90deg);
+  color: var(--gold-ink);
+}
+
+/* ---------------------------------------------------------------------- */
+/* Detail panel                                                            */
+/* ---------------------------------------------------------------------- */
+
+.detail-panel {
+  background: var(--bg-sunken);
+  border-bottom: 1px solid var(--border);
+  padding: 18px 20px 22px;
+  animation: rise 0.3s var(--ease);
+}
+
+.detail-formula {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.6;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.detail-formula strong {
+  color: var(--text);
+}
+
+.tier-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.tier-label {
+  font-size: 11px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.tier-bar {
+  flex: 1 1 160px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--bad-soft);
+  overflow: hidden;
+  min-width: 120px;
+  display: flex;
+}
+
+.tier-bar .kept-seg {
+  background: var(--good);
+  height: 100%;
+}
+
+.tier-counts {
+  font-size: 12px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.tier-counts strong {
+  color: var(--text);
+}
+
+.notes-label {
+  font-size: 11px;
+  color: var(--text-faint);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.note-item {
+  display: flex;
+  gap: 10px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.note-item:last-child {
+  border-bottom: none;
+}
+
+.note-item .note-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-top: 6px;
+}
+
+.note-item .note-dot.kept { background: var(--good); }
+.note-item .note-dot.returned { background: var(--bad); }
+
+.note-item .note-body .note-who {
+  font-size: 11px;
+  color: var(--text-faint);
+  margin-bottom: 2px;
+}
+
+.note-item .note-body .note-who .kept-word { color: var(--good); font-weight: 700; }
+.note-item .note-body .note-who .ret-word { color: var(--bad); font-weight: 700; }
+
+.note-item .note-body .note-text {
+  color: var(--text);
+}
+
+.empty-notes {
+  font-size: 12.5px;
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+footer.foot {
+  margin-top: 36px;
+  color: var(--text-faint);
+  font-size: 11.5px;
+  text-align: center;
+}
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script>
+// ==========================================================================
+// Fit Confidence — synthetic data + a real filter/weight/aggregate engine.
+// Nothing below is a static lookup: every confidence number and fit-note
+// selection is recomputed from the review pool whenever the profile changes.
+// ==========================================================================
+
+const HEIGHT_RANGES = [
+  { id: "h1", label: "Under 5'2\"" },
+  { id: "h2", label: "5'2\"–5'5\"" },
+  { id: "h3", label: "5'5\"–5'8\"" },
+  { id: "h4", label: "5'8\" & above" },
+];
+const HEIGHT_LABEL = Object.fromEntries(HEIGHT_RANGES.map(h => [h.id, h.label]));
+
+const BODY_TYPES = [
+  { id: "petite", label: "Petite" },
+  { id: "athletic", label: "Athletic" },
+  { id: "curvy", label: "Curvy" },
+  { id: "tall", label: "Tall" },
+  { id: "regular", label: "Regular" },
+];
+const BODY_LABEL = Object.fromEntries(BODY_TYPES.map(b => [b.id, b.label]));
+
+const FIT_PREFS = [
+  { id: "snug", label: "Snug / Fitted" },
+  { id: "relaxed", label: "Relaxed / Loose" },
+];
+
+const CATEGORY_COLOR = {
+  Dresses: "#B5527A",
+  Shirts: "#3E7CB1",
+  Trousers: "#5C7A52",
+  Jeans: "#4A5B8C",
+};
+
+// Synthetic apparel catalogue — 15 SKUs, Gulf/India multi-brand flavor.
+// idealBodyTypes / idealHeights describe the cut this garment is designed
+// for; they drive the synthetic review generation below, not the live score.
+const products = [
+  { id: "FC001", name: "Wrap Midi Dress", brand: "Splash Edit", category: "Dresses", price: 149, idealBodyTypes: ["curvy", "regular"], idealHeights: ["h2", "h3"] },
+  { id: "FC002", name: "Floral A-Line Dress", brand: "Centrepoint Trend", category: "Dresses", price: 179, idealBodyTypes: ["petite", "regular"], idealHeights: ["h1", "h2"] },
+  { id: "FC003", name: "Bodycon Party Dress", brand: "Max Premium", category: "Dresses", price: 199, idealBodyTypes: ["athletic", "curvy"], idealHeights: ["h3", "h4"] },
+  { id: "FC004", name: "Cotton Poplin Shirt", brand: "Lifestyle Core", category: "Shirts", price: 89, idealBodyTypes: ["regular", "athletic"], idealHeights: ["h2", "h3"] },
+  { id: "FC005", name: "Oversized Denim Shirt", brand: "Splash Trend", category: "Shirts", price: 109, idealBodyTypes: ["petite", "regular"], idealHeights: ["h1", "h2"] },
+  { id: "FC006", name: "Slim Fit Formal Shirt", brand: "AND Premium", category: "Shirts", price: 129, idealBodyTypes: ["athletic"], idealHeights: ["h3", "h4"] },
+  { id: "FC007", name: "Linen Blend Shirt", brand: "Centrepoint Classic", category: "Shirts", price: 99, idealBodyTypes: ["regular", "tall"], idealHeights: ["h3", "h4"] },
+  { id: "FC008", name: "Straight Fit Trousers", brand: "Lifestyle Core", category: "Trousers", price: 119, idealBodyTypes: ["regular"], idealHeights: ["h2", "h3"] },
+  { id: "FC009", name: "Wide Leg Palazzo Trousers", brand: "Max Trend", category: "Trousers", price: 139, idealBodyTypes: ["tall", "curvy"], idealHeights: ["h3", "h4"] },
+  { id: "FC010", name: "Tailored Cigarette Trousers", brand: "AND Premium", category: "Trousers", price: 149, idealBodyTypes: ["athletic", "regular"], idealHeights: ["h2", "h3"] },
+  { id: "FC011", name: "High-Rise Skinny Jeans", brand: "Splash Core", category: "Jeans", price: 159, idealBodyTypes: ["athletic", "regular"], idealHeights: ["h2", "h3"] },
+  { id: "FC012", name: "Relaxed Boyfriend Jeans", brand: "Centrepoint Edit", category: "Jeans", price: 149, idealBodyTypes: ["curvy", "tall"], idealHeights: ["h3", "h4"] },
+  { id: "FC013", name: "Bootcut Denim Jeans", brand: "Max Classic", category: "Jeans", price: 169, idealBodyTypes: ["curvy", "regular"], idealHeights: ["h2", "h3"] },
+  { id: "FC014", name: "Maxi Wrap Dress", brand: "Lifestyle Premium", category: "Dresses", price: 189, idealBodyTypes: ["tall", "curvy"], idealHeights: ["h4", "h3"] },
+  { id: "FC015", name: "Cropped Straight Jeans", brand: "AND Trend", category: "Jeans", price: 145, idealBodyTypes: ["petite", "regular"], idealHeights: ["h1", "h2"] },
+];
+
+// --------------------------------------------------------------------------
+// Fit-note bank: phrases tagged by the body type they read most naturally
+// from, or 'any'. Used only to flavor which real snippet gets attached to a
+// generated review — the keep/return outcome itself is decided separately.
+// --------------------------------------------------------------------------
+const NOTE_BANK = {
+  Dresses: {
+    kept: [
+      { text: "True to size, the waist tie sits right where it should.", tags: ["any"] },
+      { text: "Flatters the curves without clinging anywhere.", tags: ["curvy"] },
+      { text: "Loved the length, didn't need any hemming.", tags: ["tall"] },
+      { text: "Fits petite frames perfectly, no bunching at the waist.", tags: ["petite"] },
+      { text: "Shoulders and bust sit well, comfortable for a full day out.", tags: ["athletic"] },
+      { text: "Solid all-rounder fit, nothing to alter.", tags: ["regular"] },
+    ],
+    returned: [
+      { text: "Too loose through the middle, looked shapeless on me.", tags: ["petite", "regular"] },
+      { text: "Snug across the bust, could barely zip it up.", tags: ["curvy", "athletic"] },
+      { text: "Hem hit awkwardly short given my height.", tags: ["tall"] },
+      { text: "Way too long, kept tripping on the hem.", tags: ["petite"] },
+      { text: "Shoulders too wide, kept slipping down.", tags: ["petite", "regular"] },
+      { text: "Fabric pulled at the hips even a size up.", tags: ["curvy"] },
+    ],
+  },
+  Shirts: {
+    kept: [
+      { text: "True to size through the shoulders and sleeves.", tags: ["any"] },
+      { text: "Fits the shoulders and arms without pulling.", tags: ["athletic"] },
+      { text: "Roomy but not baggy, great for layering.", tags: ["regular"] },
+      { text: "Sleeves finally the right length for me.", tags: ["tall"] },
+      { text: "Had to fold the cuffs but otherwise fits well.", tags: ["petite"] },
+      { text: "Comfortable across chest and hips, no gaping at the buttons.", tags: ["curvy"] },
+    ],
+    returned: [
+      { text: "Snug across the chest, buttons pulled slightly.", tags: ["athletic", "curvy"] },
+      { text: "Sleeves way too long, bunched at the wrist.", tags: ["petite"] },
+      { text: "Too boxy, lost all shape on me.", tags: ["regular", "curvy"] },
+      { text: "Sleeves ended above the wrist, ran short.", tags: ["tall"] },
+      { text: "Gaped at the chest despite sizing down.", tags: ["curvy"] },
+      { text: "Shoulders too narrow, felt tight across the back.", tags: ["athletic"] },
+    ],
+  },
+  Trousers: {
+    kept: [
+      { text: "Waist and length matched perfectly, no tailoring needed.", tags: ["any"] },
+      { text: "Great length, no need to hem for my height.", tags: ["tall"] },
+      { text: "Sits at the natural waist without gaping.", tags: ["curvy", "regular"] },
+      { text: "Had to roll the hem twice but the waist fit great.", tags: ["petite"] },
+      { text: "Roomy through the thigh, tapers nicely at the ankle.", tags: ["athletic"] },
+      { text: "Comfortable rise, didn't dig in at the waist.", tags: ["regular"] },
+    ],
+    returned: [
+      { text: "Way too long, pooled at the ankles.", tags: ["petite"] },
+      { text: "Waist gaped even after sizing down.", tags: ["petite", "athletic"] },
+      { text: "Snug through the hips, couldn't sit comfortably.", tags: ["curvy"] },
+      { text: "Ran short in the leg for my height.", tags: ["tall"] },
+      { text: "Too tight through the thigh, seams strained.", tags: ["athletic", "curvy"] },
+      { text: "Baggy through the waist despite a true-to-size fit elsewhere.", tags: ["regular"] },
+    ],
+  },
+  Jeans: {
+    kept: [
+      { text: "High rise sits right at the waist, no gaping.", tags: ["any"] },
+      { text: "Stretch denim moves with curves, true to size.", tags: ["curvy"] },
+      { text: "Ankle length worked perfectly without a hem.", tags: ["tall"] },
+      { text: "Had to cuff twice but the waist and hips fit great.", tags: ["petite"] },
+      { text: "Fits through the thigh and calf without pulling.", tags: ["athletic"] },
+      { text: "Comfortable straight fit, no complaints.", tags: ["regular"] },
+    ],
+    returned: [
+      { text: "Waist gaped noticeably even a size down.", tags: ["petite", "athletic"] },
+      { text: "Snug through the hips and thighs, hard to move in.", tags: ["curvy"] },
+      { text: "Way too short, ended above the ankle awkwardly.", tags: ["tall"] },
+      { text: "Pooled at the ankles despite the petite-length labeling.", tags: ["petite"] },
+      { text: "Too tight through the calf for the boot-cut styling.", tags: ["athletic"] },
+      { text: "Loose through the waist despite fitting elsewhere.", tags: ["regular"] },
+    ],
+  },
+};
+
+// --------------------------------------------------------------------------
+// Deterministic PRNG so the review pool is stable across re-renders of the
+// SAME page load, but still a genuinely generated, filterable dataset.
+// --------------------------------------------------------------------------
+function hashSeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  let a = seed;
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function weightedPick(rng, ids, weights) {
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = rng() * total;
+  for (let i = 0; i < ids.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return ids[i];
+  }
+  return ids[ids.length - 1];
+}
+
+// Height distribution is lightly correlated with body-type tag (petite
+// reviewers skew shorter, tall reviewers skew taller) but never perfectly —
+// real reviewer pools are noisy, and the correlation must not swallow the
+// height dimension entirely or a height-only filter would be meaningless.
+const HEIGHT_WEIGHTS_BY_BODY = {
+  petite:   [0.45, 0.35, 0.15, 0.05],
+  tall:     [0.05, 0.15, 0.35, 0.45],
+  athletic: [0.15, 0.30, 0.35, 0.20],
+  curvy:    [0.20, 0.30, 0.30, 0.20],
+  regular:  [0.20, 0.30, 0.30, 0.20],
+};
+const HEIGHT_IDS = HEIGHT_RANGES.map(h => h.id);
+const BODY_IDS = BODY_TYPES.map(b => b.id);
+
+function pickNote(category, bodyType, kept, rng) {
+  const pool = NOTE_BANK[category][kept ? "kept" : "returned"];
+  const specific = pool.filter(n => n.tags.includes(bodyType));
+  const generic = pool.filter(n => n.tags.includes("any"));
+  // Prefer a body-type-specific line most of the time; fall back to a
+  // generic one so every category still has some undifferentiated reviews.
+  const useSpecific = specific.length > 0 && rng() < 0.7;
+  const candidates = useSpecific ? specific : (generic.length ? generic : pool);
+  return candidates[Math.floor(rng() * candidates.length)].text;
+}
+
+// Generates a review pool of 18-24 synthetic reviews for one product. Keep
+// probability is a genuine function of how closely the reviewer's stated
+// body type + height range matches the garment's designed-for fit — this is
+// what makes different profiles produce different, non-random outcomes.
+function generateReviewPool(product) {
+  const rng = mulberry32(hashSeed(product.id));
+  const count = 18 + Math.floor(rng() * 7); // 18..24
+  const reviews = [];
+  for (let i = 0; i < count; i++) {
+    const bodyType = BODY_IDS[Math.floor(rng() * BODY_IDS.length)];
+    const heightRange = weightedPick(rng, HEIGHT_IDS, HEIGHT_WEIGHTS_BY_BODY[bodyType]);
+
+    const bodyIdeal = product.idealBodyTypes.includes(bodyType);
+    const heightIdeal = product.idealHeights.includes(heightRange);
+
+    let prob = 0.5 + (bodyIdeal ? 0.24 : -0.08) + (heightIdeal ? 0.16 : -0.06);
+    prob += (rng() - 0.5) * 0.18; // per-reviewer noise
+    prob = Math.min(0.95, Math.max(0.06, prob));
+
+    const kept = rng() < prob;
+    const note = pickNote(product.category, bodyType, kept, rng);
+
+    reviews.push({ bodyType, heightRange, kept, note });
+  }
+  return reviews;
+}
+
+products.forEach(p => { p.reviews = generateReviewPool(p); });
+
+// --------------------------------------------------------------------------
+// The scoring engine. Runs fresh every time the profile changes — nothing
+// here is cached against a specific profile.
+// --------------------------------------------------------------------------
+function scoreProduct(product, profile) {
+  const reviews = product.reviews;
+
+  // 1) Live confidence badge: every review contributes, weighted by how
+  //    similar the reviewer's profile is to the shopper's stated profile.
+  //    A small baseline weight keeps totally dissimilar reviewers from being
+  //    thrown away entirely (a real reviewer pool still carries some signal).
+  const weighted = reviews.map(r => {
+    const bodyMatch = r.bodyType === profile.bodyType;
+    const heightMatch = r.heightRange === profile.heightRange;
+    const weight = 0.15 + (bodyMatch ? 0.55 : 0) + (heightMatch ? 0.3 : 0);
+    return { ...r, bodyMatch, heightMatch, weight };
+  });
+  const totalWeight = weighted.reduce((s, r) => s + r.weight, 0);
+  const weightedKept = weighted.reduce((s, r) => s + r.weight * (r.kept ? 1 : 0), 0);
+  const confidence = Math.round((weightedKept / totalWeight) * 100);
+
+  // 2) Detail-view tier: a real, discrete filter (not a weight) so the
+  //    breakdown numbers ("N similar reviewers, K kept / R returned") stay
+  //    honest and countable. Falls back to a looser tier if too few reviews
+  //    match exactly, exactly like a merchandiser would widen a segment.
+  let tier = weighted.filter(r => r.bodyMatch && r.heightMatch);
+  let tierLabel = "exact profile match";
+  if (tier.length < 3) {
+    const wider = weighted.filter(r => r.bodyMatch);
+    if (wider.length >= tier.length) { tier = wider; tierLabel = "same body type"; }
+  }
+  if (tier.length < 3) {
+    const wider = weighted.filter(r => r.heightMatch);
+    if (wider.length > tier.length) { tier = wider; tierLabel = "same height range"; }
+  }
+  if (tier.length < 3) {
+    tier = weighted;
+    tierLabel = "all reviewers (too few close matches)";
+  }
+
+  const keptCount = tier.filter(r => r.kept).length;
+  const returnedCount = tier.length - keptCount;
+
+  // 3) Notes: pull from the tier, ranking exact matches first, then partial
+  //    matches, then anything else in the tier — always genuinely sourced
+  //    from the same filtered set used for the breakdown above.
+  const ranked = [...tier].sort((a, b) => {
+    const scoreA = (a.bodyMatch ? 2 : 0) + (a.heightMatch ? 1 : 0);
+    const scoreB = (b.bodyMatch ? 2 : 0) + (b.heightMatch ? 1 : 0);
+    return scoreB - scoreA;
+  });
+  const notes = ranked.slice(0, 3);
+
+  return { confidence, tierLabel, tierSize: tier.length, keptCount, returnedCount, notes };
+}
+
+function tierClass(pct) {
+  if (pct >= 75) return "good";
+  if (pct >= 50) return "warn";
+  return "bad";
+}
+
+// --------------------------------------------------------------------------
+// App state + render
+// --------------------------------------------------------------------------
+const app = document.getElementById("app");
+const STORAGE_KEY = "fitConfidenceProfile";
+
+let profile = null;
+try {
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  if (saved && saved.heightRange && saved.bodyType && saved.fitPref) profile = saved;
+} catch (e) { /* ignore malformed storage */ }
+
+let quizDraft = { heightRange: "h2", bodyType: "regular", fitPref: "relaxed" };
+let openProductId = null;
+
+function saveProfile(next) {
+  profile = next;
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(profile)); } catch (e) { /* ignore */ }
+  render();
+}
+
+function heightOptionsHtml(selected) {
+  return HEIGHT_RANGES.map(h => `<option value="${h.id}" ${h.id === selected ? "selected" : ""}>${h.label}</option>`).join("");
+}
+function bodyOptionsHtml(selected) {
+  return BODY_TYPES.map(b => `<option value="${b.id}" ${b.id === selected ? "selected" : ""}>${b.label}</option>`).join("");
+}
+
+function render() {
+  if (!profile) {
+    renderQuiz();
+    return;
+  }
+
+  const scored = products.map(p => ({ product: p, score: scoreProduct(p, profile) }));
+  scored.sort((a, b) => b.score.confidence - a.score.confidence);
+
+  app.innerHTML = `
+    <header class="top">
+      <p class="kicker">Landmark Group &middot; Pre-Purchase Fit Intelligence</p>
+      <h1>Fit Confidence</h1>
+      <p>A confidence score for every product, computed live from how shoppers with your body profile actually kept
+         or returned it &mdash; not a generic rating. Change your profile below and watch the scores recalculate.</p>
+    </header>
+
+    ${profileBarHtml(profile)}
+
+    <section class="products">
+      <h2>Apparel &middot; ${scored.length} products</h2>
+      <div class="product-list">
+        ${scored.map(({ product, score }, i) => productRowHtml(product, score, i)).join("")}
+      </div>
+    </section>
+
+    <footer class="foot">Confidence scores are computed client-side from a synthetic review pool for demo purposes.</footer>
+  `;
+
+  wireProfileBar();
+  wireProductRows();
+}
+
+function profileBarHtml(p) {
+  return `
+    <div class="profile-bar">
+      <div class="profile-head">
+        <div class="profile-title">Your Fit Profile</div>
+        <div class="profile-hint">Editable any time &mdash; scores update instantly</div>
+      </div>
+      <div class="profile-fields">
+        <label>Height range
+          <select id="pf-height">${heightOptionsHtml(p.heightRange)}</select>
+        </label>
+        <label>Body type
+          <select id="pf-body">${bodyOptionsHtml(p.bodyType)}</select>
+        </label>
+        <label>Fit preference
+          <div class="fit-toggle" id="pf-fitpref">
+            ${FIT_PREFS.map(f => `<button type="button" data-val="${f.id}" class="${f.id === p.fitPref ? "active" : ""}">${f.label}</button>`).join("")}
+          </div>
+        </label>
+      </div>
+    </div>
+  `;
+}
+
+function wireProfileBar() {
+  document.getElementById("pf-height").addEventListener("change", (e) => {
+    saveProfile({ ...profile, heightRange: e.target.value });
+  });
+  document.getElementById("pf-body").addEventListener("change", (e) => {
+    saveProfile({ ...profile, bodyType: e.target.value });
+  });
+  document.querySelectorAll("#pf-fitpref button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      saveProfile({ ...profile, fitPref: btn.dataset.val });
+    });
+  });
+}
+
+function productRowHtml(product, score, index) {
+  const isOpen = openProductId === product.id;
+  const initials = product.category.slice(0, 2).toUpperCase();
+  const color = CATEGORY_COLOR[product.category] || "#7A5C00";
+  const rows = [`
+    <div class="product-row ${isOpen ? "open" : ""}" data-product-id="${product.id}" style="animation-delay:${Math.min(index * 25, 200)}ms">
+      <div class="swatch" style="background:${color}">${initials}</div>
+      <div class="product-main">
+        <div class="p-name">${product.name}</div>
+        <div class="p-meta">${product.brand} &middot; ${product.category} &middot; <span class="price">AED ${product.price}</span></div>
+      </div>
+      <div class="confidence-block">
+        <div class="c-num ${tierClass(score.confidence)}">${score.confidence}%</div>
+        <div class="c-label">keep rate for you</div>
+      </div>
+      <div class="chev">&#9656;</div>
+    </div>
+  `];
+
+  if (isOpen) {
+    rows.push(detailPanelHtml(product, score));
+  }
+  return rows.join("");
+}
+
+function detailPanelHtml(product, score) {
+  const keptPct = score.tierSize ? Math.round((score.keptCount / score.tierSize) * 100) : 0;
+  const notesHtml = score.notes.length
+    ? score.notes.map(n => `
+        <div class="note-item">
+          <div class="note-dot ${n.kept ? "kept" : "returned"}"></div>
+          <div class="note-body">
+            <div class="note-who">${HEIGHT_LABEL[n.heightRange]}, ${BODY_LABEL[n.bodyType]} &mdash;
+              <span class="${n.kept ? "kept-word" : "ret-word"}">${n.kept ? "Kept" : "Returned"}</span>
+            </div>
+            <div class="note-text">&ldquo;${n.note}&rdquo;</div>
+          </div>
+        </div>
+      `).join("")
+    : `<div class="empty-notes">No fit notes available for this segment.</div>`;
+
+  return `
+    <div class="detail-panel">
+      <div class="detail-formula">
+        <strong>${score.confidence}%</strong> keep rate &mdash; weighted across all ${product.reviews.length} reviews for
+        this product by how closely each reviewer's height and body type match yours
+        (${HEIGHT_LABEL[profile.heightRange]}, ${BODY_LABEL[profile.bodyType]}).
+      </div>
+      <div class="tier-row">
+        <div class="tier-label">${score.tierSize} reviewers &mdash; ${score.tierLabel}</div>
+        <div class="tier-bar"><div class="kept-seg" style="width:${keptPct}%"></div></div>
+        <div class="tier-counts"><strong>${score.keptCount}</strong> kept &middot; <strong>${score.returnedCount}</strong> returned</div>
+      </div>
+      <div class="notes-label">What similar shoppers said</div>
+      ${notesHtml}
+    </div>
+  `;
+}
+
+function wireProductRows() {
+  document.querySelectorAll(".product-row").forEach(row => {
+    row.addEventListener("click", () => {
+      const id = row.dataset.productId;
+      openProductId = openProductId === id ? null : id;
+      render();
+    });
+  });
+}
+
+// --------------------------------------------------------------------------
+// First-load quiz
+// --------------------------------------------------------------------------
+function renderQuiz() {
+  app.innerHTML = `
+    <header class="top">
+      <p class="kicker">Landmark Group &middot; Pre-Purchase Fit Intelligence</p>
+      <h1>Fit Confidence</h1>
+      <p>Tell us your fit profile once, and every product on this page will show a personal keep-rate score
+         instead of a generic star rating.</p>
+    </header>
+    <div class="quiz-backdrop">
+      <div class="quiz-panel">
+        <p class="kicker">Quick fit quiz</p>
+        <h2>Build your fit profile</h2>
+        <p>Three questions, no sign-up. This stays on your device and drives every score on this page.</p>
+        <div class="profile-fields">
+          <label>Height range
+            <select id="q-height">${heightOptionsHtml(quizDraft.heightRange)}</select>
+          </label>
+          <label>Body type
+            <select id="q-body">${bodyOptionsHtml(quizDraft.bodyType)}</select>
+          </label>
+          <label>Fit preference
+            <div class="fit-toggle" id="q-fitpref">
+              ${FIT_PREFS.map(f => `<button type="button" data-val="${f.id}" class="${f.id === quizDraft.fitPref ? "active" : ""}">${f.label}</button>`).join("")}
+            </div>
+          </label>
+        </div>
+        <button class="quiz-submit" id="q-submit">See my fit confidence</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("q-height").addEventListener("change", (e) => { quizDraft.heightRange = e.target.value; });
+  document.getElementById("q-body").addEventListener("change", (e) => { quizDraft.bodyType = e.target.value; });
+  document.querySelectorAll("#q-fitpref button").forEach(btn => {
+    btn.addEventListener("click", () => {
+      quizDraft.fitPref = btn.dataset.val;
+      document.querySelectorAll("#q-fitpref button").forEach(b => b.classList.toggle("active", b === btn));
+    });
+  });
+  document.getElementById("q-submit").addEventListener("click", () => {
+    saveProfile({ ...quizDraft });
+  });
+}
+
+render();
+  </script>
+</body>
+</html>
